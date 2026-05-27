@@ -2,28 +2,34 @@ import requests
 from bs4 import BeautifulSoup
 
 
-def analyze_ux(url: str) -> list[str]:
+def analyze_ux(url: str, cta_words=None, important_pages=None) -> list[str]:
     issues = []
 
+    cta_words = cta_words or ["contact", "book", "schedule", "call", "quote"]
+    important_pages = important_pages or ["services", "contact", "about"]
+
     try:
-        response = requests.get(url, timeout=10)
+        response = requests.get(url, timeout=10, headers={"User-Agent": "Mozilla/5.0"})
         soup = BeautifulSoup(response.text, "html.parser")
 
         text = soup.get_text(" ").lower()
 
-        cta_words = ["contact", "book", "schedule", "call", "quote", "estimate", "buy"]
         if not any(word in text for word in cta_words):
-            issues.append("No obvious call-to-action found")
+            issues.append("No strong niche-specific call-to-action found")
 
-        phone_links = soup.select('a[href^="tel:"]')
-        if not phone_links:
+        links = [
+            a.get("href", "").lower()
+            for a in soup.find_all("a", href=True)
+        ]
+
+        for page in important_pages:
+            if not any(page in link for link in links):
+                issues.append(f"Missing or hard-to-find page: {page}")
+
+        if not soup.select('a[href^="tel:"]'):
             issues.append("No clickable phone number found")
 
-        forms = soup.find_all("form")
-        if not forms:
-            issues.append("No contact form found")
-
     except Exception as e:
-        issues.append(f"Could not analyze UX: {str(e)}")
+        issues.append(f"UX scan failed: {e}")
 
     return issues
