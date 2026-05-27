@@ -2,6 +2,7 @@ from sources.test_source import get_test_businesses
 from sources.csv_source import get_csv_businesses
 from sources.yellowpages_source import get_yellowpages_businesses
 from sources.google_search_source import get_google_search_businesses
+from crm.client import save_lead_to_crm
 
 from analyzer.seo import analyze_seo
 from analyzer.performance import analyze_performance
@@ -110,6 +111,13 @@ def run_pipeline(niche_config, location):
         if lead.score < 40:
             print("Skipping: score too low")
             continue
+
+        if lead.score >= 40:
+            save_lead_to_crm(
+            lead=lead,
+            niche_config=niche_config,
+            location=location
+    )
 
         lead.email = find_email(lead.website)
 
